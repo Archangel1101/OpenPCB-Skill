@@ -1,6 +1,7 @@
 ![OpenPCB · PCB Design Skill](docs/media/cover.webp)
 
-<p align="center"><strong>在 ChatGPT 或 Codex 里，从一句硬件需求开始，逐步完成 PCB 设计草案和评审。</strong></p>
+<p align="center"><strong>OpenPCB 是一个让 AI 帮你画 PCB 的 Skill。</strong><br>
+从需求拆解和器件选型，到原理图、PCB 布局、布线和设计检查。</p>
 
 <p align="center">
   <a href="README.en.md">English</a> ·
@@ -10,28 +11,34 @@
   <a href="https://github.com/Archangel1101/OpenPCB-Skill/archive/refs/heads/main.zip">下载项目</a>
 </p>
 
-## OLED 和传感器的 I²C 地址冲突了，怎么办？
-
-<picture>
-  <source media="(max-width: 640px)" srcset="docs/media/demo-zh-small.gif">
-  <img src="docs/media/demo-zh.gif" width="100%" alt="I²C 检查结果回放。两个设备都用 0x3C 时暂停选型。传感器改用 0x44 后，100 kHz 时每线加 4.7 kΩ，400 kHz 时改为 3.3 kΩ。">
-</picture>
-
-**[试试交互演示](examples/demo.html)** · 点击 GitHub 文件页的 **Download raw file**，用浏览器打开下载的 HTML。无需安装软件，离线可用。
-
-试着把传感器地址从 `0x3C` 换成 `0x44`，再把总线从 100 kHz 提到 400 kHz。假设模块没有自带上拉电阻，使用 **4.7 kΩ** 时的预计上升时间为 398 ns，超过了新的 300 ns 上限。脚本改选 **3.3 kΩ** 后，预计上升时间缩短到 280 ns。
-
-动图回放了 [I²C 脚本](skills/openpcb/scripts/i2c.py)的计算结果。交互页内置 [8 组可复算的输入和结果](examples/demo.py)。示例假设 3.3 V、每线 100 pF，地址仅作演示。实际器件能否改址要查数据手册。
-
 ## 一分钟试用
 
-在 **ChatGPT** 上传 [SKILL.md](skills/openpcb/SKILL.md)，或在 **Codex** 打开本仓库，粘贴下面的需求。
+在 **ChatGPT** 上传 [SKILL.md](skills/openpcb/SKILL.md)，或在 **Codex** 打开本仓库，直接告诉 AI 你想画什么板。
 
 ```text
-按 OpenPCB 的 SKILL.md 帮我设计一块 12 V 输入的 STM32 双层板。
-测温湿度，显示在 OLED 上，再通过串口发给电脑。
-先给完整草案，标明假设，列出最值得先确认的三件事。
+按 OpenPCB 的 SKILL.md 帮我画一块 12 V 供电的 STM32 双层板。
+采集温湿度，在 OLED 上显示，再通过串口发给电脑。
+先拆分模块，参考已有设计选型，再给出原理图连接、器件布局和走线方案。
+标出待确认的参数，列出画板前最值得先确认的三个问题。
 ```
+
+## AI 会怎样设计这块板？
+
+下面是 [STM32 温湿度板设计草案](examples/controller.md#r01)的节选。你也可以只让 AI 处理其中一个阶段。
+
+| 设计阶段 | 这块板的设计草案 |
+| --- | --- |
+| 01 需求 · 02 模块 | 将整板拆成输入保护与降压、STM32 主控、温湿度采集、显示和串口通信模块，画出供电与信号框图。 |
+| 03 参考设计 · 04 选型 | 对照[原厂参考设计](skills/openpcb/references/cards.json)，比较板载降压和外接电源模块。根据外设和调试接口需求筛选 STM32 型号。 |
+| 05 原理图 | 从电源入口开始逐网列出连接关系。例如，降压输出接主控、显示和传感器的供电端，主控 TX 接串口转换器 RX。 |
+| 06 PCB 布局 | 先固定屏幕开窗与连接器位置。降压电路靠近电源入口，温湿度传感器放在通风板边，远离热源。 |
+| 07 布线 | 优先规划降压输入旁路回路和反馈线，再安排电源与信号走线，检查回流路径。 |
+| 08 验证 | 按需求列出电源测点、传感器对比测试和串口丢帧检查，记录哪些项目还未验证。 |
+
+**当前能力**　没有可用的 EDA 工具时，AI 会给出连接表、布局分区和布线约束。要直接编辑工程或运行 ERC、DRC，需要提供相应的工程和工具。这个示例是设计草案，尚未生成制板文件或打样。
+
+<details>
+<summary><strong>需求变更后怎么改板？以 20 米通信距离为例</strong></summary>
 
 当用户补充「电脑距离控制板 20 米」这一需求后，OpenPCB 会重新评估通信方案，并同步检查相关的器件选型、原理图、PCB 布局及布线设计。
 
@@ -40,24 +47,14 @@
 | 通信 | 近距离 USB 转串口模块 | 比较外接转换器、差分链路和已有现场接口 |
 | 原理图 | MCU 的 TX、RX 和 GND | 若选半双工 RS-485，补收发器、方向控制和端口防护 |
 | 布局 | 串口排针放在板边 | 根据线缆入口重新安排保护器件和接线空间 |
+| 布线 | 短线串口信号 | 若采用差分链路，重新规划差分对和回流路径 |
 | 验收 | 桌面连通性 | 用实际线缆、速率和干扰条件测错帧与丢帧 |
 
 详见[示例的第二版](examples/controller.md#r02)。最终方案还要结合电脑端接口、通信速率和现场环境确定。
 
-## 八个阶段会得到什么？
-
-| 阶段 | 可评审的设计记录 |
-| --- | --- |
-| 01 需求 · 02 模块 | 把需求拆成验收条件，画出模块图，标明供电和信号接口。 |
-| 03 参考设计 · 04 选型 | 结合[参考卡](skills/openpcb/references/cards.json)比较器件，记录选型依据、关键计算和待确认参数。 |
-| 05 原理图 · 06 布局 | 逐条列出网络端点，再按板框、接口位置和关键回路划分布局区域。 |
-| 07 布线 · 08 验证 | 给出走线顺序和回流路径，把每条需求对应到测点、判据和检查状态。 |
+</details>
 
 把结果保存为 [design.md](skills/openpcb/assets/design.md)，下次可以接着修改。要复用自己的设计经验，可以填一张[案例卡](skills/openpcb/assets/case.md)。
-
-> **v0.1.0 · 设计草案与评审**
->
-> 只用对话就能开始。有 KiCad 工程和相应工具时，可让助手运行 ERC 和 DRC。当前版本没有内置通用自动布线器，示例尚未打样验证。
 
 ## 安装和调用
 
@@ -95,25 +92,20 @@ $openpcb 读取 design.md。输入改为 9–16 V，哪些结论需要重算？
 </details>
 
 <details>
-<summary><strong>在本地复算演示、创建设计记录或运行测试</strong> · Python 3.10+</summary>
+<summary><strong>创建设计记录和运行测试</strong> · Python 3.10+</summary>
 
-只用标准库。在仓库根目录执行，Windows 若没有 `python` 命令，可尝试 `py -3`。
+在仓库根目录执行以下命令。第一条会按[设计模板](skills/openpcb/assets/design.md)创建项目记录，保留已有文件。第二条运行测试。Windows 也可用 `py -3`。
 
 ```sh
-python examples/demo.py
-python skills/openpcb/scripts/start.py work/demo --name Demo --brief "STM32 sensor board"
-python skills/openpcb/scripts/i2c.py skills/openpcb/assets/i2c-led.json
-python skills/openpcb/scripts/i2c.py examples/conflict.json
+python skills/openpcb/scripts/start.py work/monitor --name Monitor --brief "STM32 sensor board"
 python -m unittest discover -s tests -v
 ```
-
-第一条会复算 8 组输入并核对交互页。第二条创建设计记录，保留已有文件。第三条运行正常示例。第四条故意让两个设备共用 `0x3C`，预期返回 `BLOCKED` 和退出码 2。最后一条运行测试。详见[输入格式与计算边界](skills/openpcb/references/calculator.md)。
 
 </details>
 
 ## 后续计划
 
-- [x] v0.1 · 八阶段工作流、示例、参考资料、局部计算与回归测试
+- [x] v0.1 · 八阶段 PCB 设计工作流、STM32 设计案例、参考资料与回归测试
 - [ ] v0.2 · 结构化 BOM 及符号引脚和封装焊盘对照
 - [ ] v0.3 · 从一个受约束的模块生成可编辑 KiCad 工程，保存规则检查报告
 - [ ] v0.4 · 布局、布线实验与可复查的实测记录

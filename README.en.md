@@ -1,6 +1,7 @@
 ![OpenPCB · PCB Design Skill](docs/media/cover.webp)
 
-<p align="center"><strong>Turn a hardware brief into a PCB design you can review and revise in ChatGPT or Codex.</strong></p>
+<p align="center"><strong>OpenPCB is a skill for AI-assisted PCB design.</strong><br>
+Guide ChatGPT or Codex from a hardware brief through part selection, schematics, placement, routing and review.</p>
 
 <p align="center">
   <a href="README.md">中文</a> ·
@@ -10,30 +11,36 @@
   <a href="https://github.com/Archangel1101/OpenPCB-Skill/archive/refs/heads/main.zip">Download ZIP</a>
 </p>
 
-## What if the OLED and sensor share an I²C address?
-
-<picture>
-  <source media="(max-width: 640px)" srcset="docs/media/demo-en-small.gif">
-  <img src="docs/media/demo-en.gif" width="100%" alt="The I²C checker flags a conflict at 0x3C. With a sensor at 0x44, it suggests 4.7 kΩ per line at 100 kHz and 3.3 kΩ at 400 kHz.">
-</picture>
-
-**[Try the interactive demo](examples/demo.html)** · Choose **Download raw file**, open the HTML file in a browser and select **EN**. It works offline.
-
-Change the sensor address from `0x3C` to `0x44`, then raise the bus speed from 100 to 400 kHz. With no existing pull-ups, **4.7 kΩ** gives an estimated rise time of 398 ns. That exceeds the new 300 ns limit. The checker suggests **3.3 kΩ** per line for an estimated 280 ns.
-
-The animation replays results from the [I²C checker](skills/openpcb/scripts/i2c.py). The interactive page includes [eight precomputed cases](examples/demo.py) at 3.3 V and 100 pF per line. Addresses are illustrative. Check the actual device’s address options in its datasheet.
-
 ## Quick start
 
-Upload [SKILL.md](skills/openpcb/SKILL.md) to ChatGPT or open this repository in Codex. Try this prompt.
+Upload [SKILL.md](skills/openpcb/SKILL.md) to ChatGPT or open this repository in Codex. Describe the board you want to design.
 
 ```text
-Follow the OpenPCB instructions in SKILL.md. Draft a two-layer STM32 board
-with a 12 V input. Display temperature and humidity on an OLED and send
-the readings to a computer over a serial link.
-Cover all eight stages. Label assumptions and ask the three questions
-most likely to change the design. Reply in English.
+Follow OpenPCB’s SKILL.md to design a two-layer STM32 board with a 12 V input.
+Measure temperature and humidity, show both on an OLED and send the readings
+to a computer over a serial link.
+Break the design into modules, compare reference designs and select candidate parts.
+Draft the schematic connections, placement and routing plan. Mark assumptions
+and ask the three questions most likely to change the design. Reply in English.
 ```
+
+## How would the AI design this board?
+
+Here are excerpts from the [STM32 monitor design draft](examples/controller.md#r01). You can also ask for just one stage.
+
+| Design stage | Example output |
+| --- | --- |
+| 01 Requirements · 02 Architecture | Map the power and signal paths between input protection, the regulator, the MCU, the sensor, the display and the serial interface. |
+| 03 References · 04 Parts | Compare an onboard buck converter with an external module using [reference designs](skills/openpcb/references/cards.json). Shortlist STM32 variants with the required peripheral and debug interfaces. |
+| 05 Schematic | List the endpoints of each net. The regulator feeds the MCU, display and sensor. The MCU’s TX connects to the adapter’s RX. |
+| 06 Placement | Fix the display opening and connectors first. Place the regulator near the power inlet and the sensor on a ventilated edge away from heat sources. |
+| 07 Routing | Plan the regulator’s input bypass loop and feedback trace first. Route power and signals, then check return paths. |
+| 08 Verification | Specify power test points, reference measurements for the sensor and a check for dropped serial frames. Track outstanding tests. |
+
+**Current scope** · Without EDA tools, the AI provides a connection table, placement plan and routing constraints. Editing a board and running ERC or DRC require access to the project and appropriate tools. This example is a design draft with no fabrication files or bench results.
+
+<details>
+<summary><strong>What changes when the computer is 20 metres away?</strong></summary>
 
 Now add **“The computer is 20 metres away.”** In the [revised design](examples/controller.md#r02), OpenPCB revisits the interface while keeping the sensing and display requirements.
 
@@ -42,22 +49,12 @@ Now add **“The computer is 20 metres away.”** In the [revised design](exampl
 | Interface | Desktop USB-to-serial adapter | Check the host port and compare differential link options. |
 | Schematic | MCU serial pins and ground | For half-duplex RS-485, consider a transceiver, direction control and protection. |
 | Layout | Header at the board edge | Revisit the cable entry, protection and return path. |
+| Routing | Short serial traces | For a differential link, plan the pair and its return path. |
 | Verification | Desktop link test | Check frame loss with the actual cable, data rate and interference. |
 
-## What the eight stages produce
-
-| Stages | Design record |
-| --- | --- |
-| 01 Requirements · 02 Architecture | Acceptance criteria, a block diagram and power and signal interfaces. |
-| 03 References · 04 Parts | [Reference designs](skills/openpcb/references/cards.json), selection criteria, calculations and open questions. |
-| 05 Schematic · 06 Placement | A net-by-net connection table, functional zones and physical constraints. |
-| 07 Routing · 08 Verification | Routing priorities, return paths, test points and a checklist tied to the requirements. |
+</details>
 
 Save the work in [design.md](skills/openpcb/assets/design.md) to resume later. Use the [case template](skills/openpcb/assets/case.md) to document a design you want to reuse.
-
-> **v0.1.0 · Drafts and design reviews**
->
-> Start with a conversation. With access to a KiCad project and the required tools, the assistant can run ERC and DRC. OpenPCB has no built-in general-purpose CAD generator or autorouter. The example has not been fabricated or bench-tested.
 
 ## Setup
 
@@ -93,27 +90,20 @@ $openpcb Read design.md. The supply range is now 9–16 V. What needs recalculat
 </details>
 
 <details>
-<summary><strong>Reproduce the demo and run tests</strong> · Python 3.10+</summary>
+<summary><strong>Start a design record and run tests</strong> · Python 3.10+</summary>
 
-Run from the project root. Only the standard library is required.
+Run from the project root. The first command creates a design record from the [template](skills/openpcb/assets/design.md) without overwriting existing files. The second runs the tests.
 
 ```sh
-python examples/demo.py
-python skills/openpcb/scripts/start.py work/demo --name Demo --brief "STM32 sensor board"
-python skills/openpcb/scripts/i2c.py skills/openpcb/assets/i2c-led.json
-python skills/openpcb/scripts/i2c.py examples/conflict.json
+python skills/openpcb/scripts/start.py work/monitor --name Monitor --brief "STM32 sensor board"
 python -m unittest discover -s tests -v
 ```
-
-The first command checks all eight results against the HTML file. The second starts a design record without overwriting an existing one. The next two run a valid draft and an intentional address conflict. The final command runs the test suite.
-
-The calculator covers one specific 3.3 V I²C/LED circuit. Exit code 0 means a draft, 2 means blocked and 1 means a file or top-level input error. The conflict example should return 2. See the [calculator notes](skills/openpcb/references/calculator.md).
 
 </details>
 
 ## Roadmap
 
-- [x] v0.1 · Eight design stages, worked examples, reference material, calculations and tests
+- [x] v0.1 · Eight PCB design stages, an STM32 example, reference material and tests
 - [ ] v0.2 · Structured BOM and symbol-to-footprint pin checks
 - [ ] v0.3 · An editable KiCad project for a constrained module, with rule-check reports
 - [ ] v0.4 · Placement and routing experiments with documented measurements
