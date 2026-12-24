@@ -1,0 +1,47 @@
+[
+  {
+    "id": "i2c-rc",
+    "module": "I²C 上拉网络",
+    "source": "TI · SLVA689A §2 公式 1、5、6 及表 2-1",
+    "url": "https://www.ti.com/lit/an/slva689a/slva689a.pdf",
+    "scope": "3.3 V 标准或快速模式，电阻上拉，假定各器件在 0.4 V 可灌入 3 mA。",
+    "check": "计入主板和所有模块的并联上拉。示波器测 30% 到 70% 上升时间和低电平电压。",
+    "status": "原厂应用说明，未实测"
+  },
+  {
+    "id": "red-led",
+    "module": "低有效 LED",
+    "source": "Kingbright · WP710A10LID 第 1、2 页",
+    "url": "https://www.kingbrightusa.com/images/catalog/spec/WP710A10LID.pdf",
+    "scope": "3 mm 低电流红灯候选，2 mA、25 °C 时典型正向压降 1.7 V。820 Ω 为样例设计取值。",
+    "check": "核实阴极标记、孔径、脚距、实际 GPIO 灌电流能力和低电平压降。换 LED 后重新计算。",
+    "status": "候选器件，未采购或实测"
+  },
+  {
+    "id": "f103-host",
+    "module": "外接 STM32F103RCT6 主机",
+    "source": "ST · STM32F103xC/D/E 数据手册，Pinouts and pin description",
+    "url": "https://www.st.com/resource/en/datasheet/stm32f103rc.pdf",
+    "scope": "I2C1 默认引脚 PB6/SCL、PB7/SDA 是芯片级候选。开发板引出、复用和占用需另核实。",
+    "check": "按开发板原理图确认供电、引脚占用和复用配置。此板不含 MCU，不要将 5 V 或 12 V 接入。",
+    "status": "芯片手册，主板版本未核实"
+  },
+  {
+    "id": "st-mb1136",
+    "module": "STM32 原理图组织与调试接口",
+    "source": "ST · NUCLEO-F103RB，CAD Resources，MB1136-DEFAULT-C03/C04",
+    "url": "https://www.st.com/en/evaluation-tools/nucleo-f103rb.html",
+    "scope": "参考主控、调试和扩展连接的分区。先确定参考板修订号，按同一修订查图。",
+    "check": "F103RB 与 F103RC、Nucleo 与目标板均有差异。不能直接套用引脚、跳帽和板载调试器。",
+    "status": "原厂板资料索引，未核查整板"
+  },
+  {
+    "id": "ti-6216x",
+    "module": "低压降压电源与开关回路布局",
+    "source": "TI · TPS6216x Rev. E，图 35（3.3 V / 1 A）与图 42（布局）",
+    "url": "https://www.ti.com/lit/ds/symlink/tps62162.pdf",
+    "scope": "低压 Buck 参考。结合 §11 核对输入旁路回路、开关节点面积、反馈采样位置。",
+    "check": "按目标芯片完整料号和版本核实工作输入范围、瞬态、负载、封装、散热与无源件参数。仅有标称 12 V 不能定型。",
+    "status": "原厂应用图和布局，未实测"
+  }
+]

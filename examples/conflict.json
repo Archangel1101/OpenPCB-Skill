@@ -1,0 +1,14 @@
+{
+  "project": "conflict",
+  "brief": "两个同地址的模块直接并联在同一条总线上，验证系统能否识别冲突。",
+  "profile": "i2c-led-v1",
+  "rail_v": 3.3,
+  "bus_khz": 100,
+  "line_pf": 100,
+  "external_pullups_ohm": [4700,4700],
+  "ports": [{"role":"模块 A","address":"0x3C"},{"role":"模块 B","address":"0x3c"}],
+  "led_channels": 1,
+  "other_requirements": [],
+  "open_questions": [],
+  "assumptions": ["故意设为相同的 7 位地址。"]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenPCB · PCB 设计工作流"
+  short_description: "从一句硬件需求拆解模块、核对选型与参考设计，推进原理图、布局及布线评审"
+  default_prompt: "用 $openpcb 设计一块双层 STM32 传感器板，从需求开始，记录待确认参数，并给出可复核的连接表和布局布线约束。"

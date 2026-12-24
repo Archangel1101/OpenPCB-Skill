@@ -1,0 +1,21 @@
+{
+  "project": "bridge",
+  "brief": "给已有 STM32F103RCT6 开发板做一块跳线连接的双层扩展板。外接一个 0x3C 显示模块和一个 0x44 温湿度模块，共用一条 3.3 V、100 kHz 的 I2C 总线，另有两路低电平点亮的红色 LED。",
+  "profile": "i2c-led-v1",
+  "rail_v": 3.3,
+  "bus_khz": 100,
+  "line_pf": 100,
+  "external_pullups_ohm": [],
+  "ports": [
+    {"role": "OLED 显示模块", "address": "0x3C"},
+    {"role": "温湿度模块", "address": "0x44"}
+  ],
+  "led_channels": 2,
+  "other_requirements": [],
+  "open_questions": [],
+  "assumptions": [
+    "示例地址用于演示，不对任何未确认的模块型号背书。所有模块兼容 3.3 V 供电和逻辑。",
+    "示例假设每根线总电容上限 100 pF，主板和外接模块均无上拉，全部器件能在 0.4 V 灌入 3 mA。上板前逐项确认。",
+    "使用独立跳线，主机提供稳压 3.3 V 和两个空闲 GPIO。实际引脚、供电余量和外接模块引脚排列未核实。"
+  ]
+}
