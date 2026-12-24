@@ -1,22 +1,36 @@
-# OpenPCB · PCB Design Skill
+![OpenPCB · PCB Design Skill](docs/media/cover.webp)
 
-**把一句硬件需求变成可逐项评审的电路设计。**
+<p align="center"><strong>在 ChatGPT 或 Codex 里，从一句硬件需求开始，逐步完成 PCB 设计草案和评审。</strong></p>
 
-[English](README.en.md) · [看一次完整示范](examples/controller.md) · [查看 Skill](skills/openpcb/SKILL.md) · [贡献案例](CONTRIBUTING.md)
+<p align="center">
+  <a href="README.en.md">English</a> ·
+  <a href="#一分钟试用">一分钟试用</a> ·
+  <a href="examples/controller.md">STM32 完整案例</a> ·
+  <a href="skills/openpcb/SKILL.md">查看 Skill</a> ·
+  <a href="https://github.com/Archangel1101/OpenPCB-Skill/archive/refs/heads/main.zip">下载项目</a>
+</p>
 
-面向 ChatGPT、Codex 和支持 Agent Skills 的工具。中文和英文都可以提需求。只用对话就能开始，想跑示例再装 Python。
+## OLED 和传感器的 I²C 地址冲突了，怎么办？
 
-> **v0.1.0 · 设计草案与评审**
-> 能输出模块图、器件候选、连接表、布局分区、布线约束和验证计划。没有内置通用 CAD 引擎，尚无实物打样结论。
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/media/demo-zh-small.gif">
+  <img src="docs/media/demo-zh.gif" width="100%" alt="I²C 检查结果回放。两个设备都用 0x3C 时暂停选型。传感器改用 0x44 后，100 kHz 时每线加 4.7 kΩ，400 kHz 时改为 3.3 kΩ。">
+</picture>
+
+**[试试交互演示](examples/demo.html)** · 点击 GitHub 文件页的 **Download raw file**，用浏览器打开下载的 HTML。无需安装软件，离线可用。
+
+试着把传感器地址从 `0x3C` 换成 `0x44`，再把总线从 100 kHz 提到 400 kHz。假设模块没有自带上拉电阻，使用 **4.7 kΩ** 时的预计上升时间为 398 ns，超过了新的 300 ns 上限。脚本改选 **3.3 kΩ** 后，预计上升时间缩短到 280 ns。
+
+动图回放了 [I²C 脚本](skills/openpcb/scripts/i2c.py)的计算结果。交互页内置 [8 组可复算的输入和结果](examples/demo.py)。示例假设 3.3 V、每线 100 pF，地址仅作演示。实际器件能否改址要查数据手册。
 
 ## 一分钟试用
 
-在 Codex 中打开本仓库，粘贴下面这段话。无需先安装到全局。
+在 **ChatGPT** 上传 [SKILL.md](skills/openpcb/SKILL.md)，或在 **Codex** 打开本仓库，粘贴下面的需求。
 
 ```text
-读 skills/openpcb/SKILL.md，按里面的流程帮我做一块 12 V 输入的 STM32 双层板。
+按 OpenPCB 的 SKILL.md 帮我设计一块 12 V 输入的 STM32 双层板。
 测温湿度，显示在 OLED 上，再通过串口发给电脑。
-先给全流程草案。未知条件列为假设，告诉我最值得先确认的三件事。
+先给完整草案，标明假设，列出最值得先确认的三件事。
 ```
 
 当用户补充「电脑距离控制板 20 米」这一需求后，OpenPCB 会重新评估通信方案，并同步检查相关的器件选型、原理图、PCB 布局及布线设计。
@@ -28,31 +42,29 @@
 | 布局 | 串口排针放在板边 | 根据线缆入口重新安排保护器件和接线空间 |
 | 验收 | 桌面连通性 | 用实际线缆、速率和干扰条件测错帧与丢帧 |
 
-详情见[示例的第二版](examples/controller.md#r02)。这是设计推演，需用对端、速率与环境确认最终方案。
+详见[示例的第二版](examples/controller.md#r02)。最终方案还要结合电脑端接口、通信速率和现场环境确定。
 
-## 从需求到评审
+## 八个阶段会得到什么？
 
-```mermaid
-flowchart TD
-    A["01 需求与验收条件"] --> B["02 模块和接口"]
-    B --> C["03 检索并比较参考设计"]
-    C --> D["04 选型与参数计算"]
-    D --> E["05 原理图连接"]
-    E --> F["06 布局分区"]
-    F --> G["07 布线约束"]
-    G --> H["08 核对需求和证据"]
-    H -->|更换器件| D
-    H -->|新增需求| A
-```
+| 阶段 | 可评审的设计记录 |
+| --- | --- |
+| 01 需求 · 02 模块 | 把需求拆成验收条件，画出模块图，标明供电和信号接口。 |
+| 03 参考设计 · 04 选型 | 结合[参考卡](skills/openpcb/references/cards.json)比较器件，记录选型依据、关键计算和待确认参数。 |
+| 05 原理图 · 06 布局 | 逐条列出网络端点，再按板框、接口位置和关键回路划分布局区域。 |
+| 07 布线 · 08 验证 | 给出走线顺序和回流路径，把每条需求对应到测点、判据和检查状态。 |
 
-- **只问关键问题**。输入不完整时，先找会改变电路的条件。可以指定「先给草案，别等我回复」。
-- **能追溯选择**。[参考卡](skills/openpcb/references/cards.json)记录来源、适用范围和需要重算的条件。新案例用[这张表](skills/openpcb/assets/case.md)沉淀。
-- **支持接着做**。把结果存为 [design.md](skills/openpcb/assets/design.md)。下次让 AI 读取记录，说明变了什么、哪些原结论已失效。
-- **按环境交付**。有 KiCad 工程及工具时，可让助手运行现有的 ERC 和 DRC。没有工具时交付连接表及检查计划。每项检查附状态。
+把结果保存为 [design.md](skills/openpcb/assets/design.md)，下次可以接着修改。要复用自己的设计经验，可以填一张[案例卡](skills/openpcb/assets/case.md)。
+
+> **v0.1.0 · 设计草案与评审**
+>
+> 只用对话就能开始。有 KiCad 工程和相应工具时，可让助手运行 ERC 和 DRC。当前版本没有内置通用自动布线器，示例尚未打样验证。
 
 ## 安装和调用
 
-**ChatGPT**　将 [SKILL.md](skills/openpcb/SKILL.md) 上传到对话，要求「按这份工作流执行」。使用参考资料时一并提供相应文件。仅上传文本不会授予软件或本地工程访问权限。
+支持中文和英文。用 ChatGPT 查阅参考资料时，请一并提供相关文件。仅上传工作流说明不会授予本地工程访问权限。
+
+<details>
+<summary><strong>安装到 Codex</strong> · Windows / macOS / Linux</summary>
 
 **Codex**　复制整个 `skills/openpcb` 目录到个人目录的 `.agents/skills/` 下。已有同名目录时先比较内容。也可放进目标项目的 `.agents/skills/`。参见 [Codex 使用说明](https://developers.openai.com/codex/skills/)。
 
@@ -80,18 +92,24 @@ $openpcb 只审查附件的电源部分，给出定位、风险和修正建议�
 $openpcb 读取 design.md。输入改为 9–16 V，哪些结论需要重算？
 ```
 
-## 可选的本地工具
+</details>
 
-Python 3.10+，只用标准库。Windows 若没有 python 命令，可尝试 py -3。运行位置为仓库根目录。
+<details>
+<summary><strong>在本地复算演示、创建设计记录或运行测试</strong> · Python 3.10+</summary>
+
+只用标准库。在仓库根目录执行，Windows 若没有 `python` 命令，可尝试 `py -3`。
 
 ```sh
+python examples/demo.py
 python skills/openpcb/scripts/start.py work/demo --name Demo --brief "STM32 sensor board"
 python skills/openpcb/scripts/i2c.py skills/openpcb/assets/i2c-led.json
 python skills/openpcb/scripts/i2c.py examples/conflict.json
 python -m unittest discover -s tests -v
 ```
 
-第一条创建不会覆盖旧文件的设计记录。第二条在给定假设下得到每线 4.7 kΩ、典型上升时间约 398 ns。第三条是故意设计的失败用例，应返回 `BLOCKED` 和退出码 2，因为两台设备共用地址 0x3C。[输入格式与计算边界](skills/openpcb/references/calculator.md)
+第一条会复算 8 组输入并核对交互页。第二条创建设计记录，保留已有文件。第三条运行正常示例。第四条故意让两个设备共用 `0x3C`，预期返回 `BLOCKED` 和退出码 2。最后一条运行测试。详见[输入格式与计算边界](skills/openpcb/references/calculator.md)。
+
+</details>
 
 ## 后续计划
 
@@ -100,4 +118,9 @@ python -m unittest discover -s tests -v
 - [ ] v0.3 · 从一个受约束的模块生成可编辑 KiCad 工程，保存规则检查报告
 - [ ] v0.4 · 布局、布线实验与可复查的实测记录
 
-首批贡献欢迎提交一个实际设计问题、一个会失败的输入或一张带来源的案例卡。请先看[贡献指南](CONTRIBUTING.md)。
+如果这个工作流对你有帮助，欢迎点 **Star** 收藏。也欢迎按[贡献指南](CONTRIBUTING.md)提交一个真实的设计问题、一个失败用例，或一张有出处的案例卡。
+
+<p align="center">
+  <a href="docs/media/openpcb.png"><img src="docs/media/openpcb.png" width="44" alt="OpenPCB Logo"></a><br>
+  <a href="docs/media/openpcb.png">项目 Logo</a> · <a href="docs/media/social.jpg">分享封面</a>
+</p>

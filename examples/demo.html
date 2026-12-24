@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>OpenPCB · I²C</title>
+<style>
+:root{color-scheme:dark;--bg:#061522;--ink:#eff8ff;--muted:#a2bbcc;--line:#243b4c;--mint:#43f3cb;--lime:#cefa66;--warn:#ff977b;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}body{margin:0;background:#020c16;color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Microsoft YaHei","Noto Sans CJK SC",sans-serif}main{max-width:1080px;margin:6vh auto;padding:0 16px}article{background:var(--bg);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+header,.bar,.net,.result,.choice,.connections,footer{display:flex;align-items:center}
+header{padding:20px 34px;border-bottom:1px solid var(--line);gap:13px}
+header svg{width:37px;height:37px;flex-shrink:0}
+header strong{font-size:25px;letter-spacing:-1px}h1{font-size:21px;color:#c7d9e6;font-weight:500;margin:0 0 0 7px;padding-left:20px;border-left:1px solid #395065}
+button{appearance:none;font:inherit;color:inherit;cursor:pointer;background:transparent;border:1px solid transparent;border-radius:8px}
+button:hover{border-color:var(--mint);color:var(--mint)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+#lang{margin-left:auto;font-size:15px;padding:4px 11px;border-color:#375063;font-weight:600}
+.grid{display:grid;grid-template-columns:42% 58%}
+form{padding:28px 34px 30px}fieldset{margin:0 0 19px;padding:0;min-width:0;border:0}fieldset:last-child{margin:0}
+legend{color:#c3d3e0;font-size:18px;margin:0 0 8px;padding:0;font-weight:500}
+.choice{gap:9px}.choice button{font-size:21px;font-weight:600;flex:1;color:#c3d3e0;background:#0e2233;border:1px solid #2b4254;padding:8px 0;font-variant-numeric:tabular-nums}
+.choice button[aria-pressed="true"]{background:#103731;color:var(--mint);border-color:var(--mint)}
+.choice button:hover{border-color:#a0fee0}
+section{background:#0a1d2c;padding:28px 32px 26px;display:flex;flex-direction:column;justify-content:space-between;border-left:1px solid var(--line)}
+.connections{gap:5px;position:relative;justify-content:space-between}
+.net{gap:10px;font:600 21px var(--mono);background:#10293c;border:1px solid #305269;padding:10px 13px;border-radius:8px}
+.net span{color:#d3e3ee;font-size:18px}
+.net b{color:var(--mint)}.blocked .net b{color:var(--warn)}
+.bus{height:2px;background:#4c7386;flex:1;position:relative}
+.bus:before,.bus:after{content:"";position:absolute;background:var(--mint);width:7px;height:7px;top:-3px;border-radius:50%}.bus:after{right:0}
+.result{gap:12px;margin-top:23px}
+#state{font:700 16px var(--mono);letter-spacing:1px;color:var(--lime);background:#283a2a;border-radius:5px;padding:5px 10px}
+.blocked #state{background:#42292c;color:var(--warn)}
+#badge{font-size:17px;color:var(--muted)}
+h2{margin:9px 0 5px;font-size:clamp(25px,3.1vw,34px);line-height:1.24;letter-spacing:-.75px}
+#reason{color:#c7d9e6;font-size:18px;margin:0;min-height:58px}
+.bar{margin-top:15px;gap:12px;justify-content:space-between;color:#bedaeb;font:600 18px var(--mono)}
+.track{margin-top:9px;height:6px;border-radius:10px;background:#253e50;overflow:hidden}
+#meter{height:100%;border-radius:10px;background:var(--mint)}.blocked .track{background:#49313a}.blocked #metric{color:var(--warn)}
+footer{padding:14px 34px;border-top:1px solid var(--line);justify-content:space-between;gap:14px;color:#afc7d4;font:500 16px var(--mono);flex-wrap:wrap}
+footer span:last-child{color:var(--mint)}details{padding:20px 6px;color:#abc2d3;font-size:16px}summary{cursor:pointer;color:#d4e8f3}pre{white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid var(--mint);padding:0 15px;font:15px/1.6 var(--mono)}
+@media(max-width:930px){.grid{grid-template-columns:41% 59%}section,form{padding:24px 19px}.net{font-size:18px;padding:8px;gap:6px}.net span{font-size:16px}.choice button{font-size:18px}.bar{font-size:16px}header,footer{padding:15px 20px}#reason{font-size:17px}}
+@media(max-width:735px){main{margin:0 auto;padding:0 0 16px}article{border-radius:0;border-width:0 0 1px}header{padding:12px 15px;gap:7px}header strong{font-size:19px}header svg{width:28px;height:28px}h1{font-size:16px;padding-left:10px;margin-left:3px}#lang{font-size:13px;padding:4px 7px}.grid{display:block}form,section{padding:19px 16px}fieldset{margin-bottom:12px}legend{font-size:15px;margin-bottom:5px}.choice button{font-size:17px;padding:5px 0}section{border-left:0;border-top:1px solid var(--line)}#reason{min-height:0;font-size:16px}#badge{font-size:14px}.result{margin-top:16px}.net{font-size:16px}.net span{font-size:14px}footer{padding:12px 15px;font-size:13px;gap:8px}details{padding:18px}h2{font-size:24px}.bar{font-size:14px}}
+@media(max-width:375px){.net{font-size:14px;padding:7px}.net span{font-size:12px}header strong{font-size:16px}h1{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<article>
+<header>
+<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M35 14 24 4H14L4 14V26L14 36H24L35 26" stroke="#43f3cb" stroke-linejoin="round" stroke-width="5.5" fill="none"/><circle cx="34" cy="13" r="4" fill="#061522" stroke="#43f3cb" stroke-width="3"/><circle cx="34" cy="27" r="4" fill="#061522" stroke="#cefa66" stroke-width="3"/></svg>
+<strong>OpenPCB</strong><h1 data-zh="I²C 总线检查" data-en="I²C bus check"></h1>
+<button id="lang" type="button"></button>
+</header>
+<div class="grid">
+<form>
+<fieldset><legend data-zh="传感器地址" data-en="Sensor address"></legend>
+<div class="choice" data-key="addr"><button type="button" data-value="0x3C">0x3C</button><button type="button" data-value="0x44">0x44</button></div></fieldset>
+<fieldset><legend data-zh="总线速率" data-en="Bus speed"></legend>
+<div class="choice" data-key="speed"><button type="button" data-value="100">100 kHz</button><button type="button" data-value="400">400 kHz</button></div></fieldset>
+<fieldset><legend data-zh="每根线已有的上拉电阻" data-en="Existing pull-up per line"></legend>
+<div class="choice" data-key="ext"><button type="button" data-value="0" data-zh="无" data-en="None"></button><button type="button" data-value="4700">4.7 kΩ</button></div></fieldset>
+</form>
+<section aria-live="polite" id="out">
+<div class="connections">
+<div class="net"><span>OLED</span><b>0x3C</b></div><div class="bus"></div>
+<div class="net"><span data-zh="传感器" data-en="Sensor"></span><b id="addr"></b></div>
+</div>
+<div>
+<div class="result"><span id="state"></span><span id="badge"></span></div>
+<h2 id="title"></h2>
+<p id="reason"></p>
+</div>
+<div>
+<div class="bar"><span id="metric"></span><span id="limit"></span></div>
+<div class="track"><div id="meter"></div></div>
+</div>
+</section>
+</div>
+<footer><span>3.3 V &nbsp; / &nbsp; 100 pF &nbsp; / &nbsp; ±1%</span><span data-zh="示例计算 · 未实测" data-en="Model · no bench test"></span></footer>
+</article>
+<details>
+<summary data-zh="查看计算条件和脚本输出" data-en="View assumptions and script output"></summary>
+<p data-zh="此页展示 i2c.py 对 8 组输入的预计算结果。地址仅供演示。真实器件能否改址须查数据手册。假设每线 100 pF，外部上拉成对对称，各器件在 0.4 V 下均能灌入 3 mA。进度条表示标称上升时间占上限的比例。候选电阻已计入 ±1% 公差。DRAFT 只表示在这些条件下得到候选值。" data-en="Eight cases were computed with i2c.py. Example addresses only. Check the actual device address options. Assumptions include 100 pF per line, matched pull-ups, and 3 mA sink capability at 0.4 V. The bar compares nominal rise time to the limit. Candidates account for ±1% resistor tolerance. DRAFT is a provisional selection."></p>
+<pre id="raw"></pre>
+</details>
+<noscript>Enable JavaScript to explore the eight local results.</noscript>
+</main>
+<script id="cases" type="application/json">
+{
+  "0x3C-100-0": {
+    "status": "BLOCKED",
+    "issues": [
+      "地址冲突 0x3C。请核实地址脚能否改址，或采用独立总线。"
+    ]
+  },
+  "0x3C-100-4700": {
+    "status": "BLOCKED",
+    "issues": [
+      "地址冲突 0x3C。请核实地址脚能否改址，或采用独立总线。"
+    ]
+  },
+  "0x3C-400-0": {
+    "status": "BLOCKED",
+    "issues": [
+      "地址冲突 0x3C。请核实地址脚能否改址，或采用独立总线。"
+    ]
+  },
+  "0x3C-400-4700": {
+    "status": "BLOCKED",
+    "issues": [
+      "地址冲突 0x3C。请核实地址脚能否改址，或采用独立总线。"
+    ]
+  },
+  "0x44-100-0": {
+    "status": "DRAFT",
+    "issues": [],
+    "i2c": {
+      "min_ohm": 966.7,
+      "max_ohm": 11802.2,
+      "added_ohm": 4700,
+      "effective_ohm": 4700.0,
+      "rise_ns": 398.23,
+      "worst_rise_ns": 402.21,
+      "limit_ns": 1000
+    }
+  },
+  "0x44-100-4700": {
+    "status": "DRAFT",
+    "issues": [],
+    "i2c": {
+      "min_ohm": 966.7,
+      "max_ohm": 11802.2,
+      "added_ohm": null,
+      "effective_ohm": 4700.0,
+      "rise_ns": 398.23,
+      "worst_rise_ns": 402.21,
+      "limit_ns": 1000
+    }
+  },
+  "0x44-400-0": {
+    "status": "DRAFT",
+    "issues": [],
+    "i2c": {
+      "min_ohm": 966.7,
+      "max_ohm": 3540.7,
+      "added_ohm": 3300,
+      "effective_ohm": 3300.0,
+      "rise_ns": 279.61,
+      "worst_rise_ns": 282.41,
+      "limit_ns": 300
+    }
+  },
+  "0x44-400-4700": {
+    "status": "DRAFT",
+    "issues": [],
+    "i2c": {
+      "min_ohm": 966.7,
+      "max_ohm": 3540.7,
+      "added_ohm": 4700,
+      "effective_ohm": 2350.0,
+      "rise_ns": 199.12,
+      "worst_rise_ns": 201.11,
+      "limit_ns": 300
+    }
+  }
+}
+</script>
+<script>
+const get = id => document.getElementById(id)
+const data = JSON.parse(get('cases').textContent)
+const params = new URLSearchParams(location.search)
+const input = {addr:'0x3C', speed:'100', ext:'0'}
+let lang = params.get('lang') === 'en' ? 'en' : 'zh'
+const bi = (zh,en) => lang === 'zh' ? zh : en
+function render(){
+  document.documentElement.lang = bi('zh-CN','en')
+  document.querySelectorAll('[data-zh]').forEach(el=>el.textContent=el.dataset[lang])
+  get('lang').textContent=bi('EN','中文')
+  document.querySelectorAll('.choice button').forEach(b=>{
+    b.setAttribute('aria-pressed',String(input[b.parentElement.dataset.key]===b.dataset.value))
+  })
+  const result=data[[input.addr,input.speed,input.ext].join('-')]
+  const calc=result.i2c
+  get('out').classList.toggle('blocked',!calc)
+  get('addr').textContent=input.addr
+  get('state').textContent=result.status
+  get('raw').textContent=JSON.stringify(result,null,2)
+  if(!calc){
+    get('badge').textContent=bi('地址冲突','Address conflict')
+    get('title').textContent=bi('两个设备都用了 0x3C','Both devices use 0x3C')
+    get('reason').textContent=bi('先确认传感器支持哪些地址。试选 0x44，看看上拉电阻如何选择。','Check the sensor’s supported addresses. Select 0x44 to try a distinct address.')
+    get('metric').textContent='0x3C = 0x3C'
+    get('limit').textContent=bi('暂停选型','On hold')
+    get('meter').style.width='0%'
+    return
+  }
+  get('badge').textContent=bi('上拉电阻候选','Pull-up candidate')
+  const extra=calc.added_ohm/1000
+  get('title').textContent=extra?bi('每线加 '+extra+' kΩ','Add '+extra+' kΩ per line'):bi('沿用现有上拉','Keep existing pull-ups')
+  const r=calc.effective_ohm/1000
+  get('reason').textContent=bi('每线等效 '+r+' kΩ。计入电阻公差后，预计上升时间最长为 '+calc.worst_rise_ns+' ns。','Effective resistance is '+r+' kΩ. With tolerance, rise time reaches '+calc.worst_rise_ns+' ns.')
+  get('metric').textContent=bi('上升时间 ','Rise ')+calc.rise_ns+' ns'
+  get('limit').textContent=bi('上限 ','Limit ')+calc.limit_ns+' ns'
+  get('meter').style.width=(100*calc.rise_ns/calc.limit_ns)+'%'
+}
+document.querySelectorAll('.choice button').forEach(b=>b.onclick=()=>{
+  input[b.parentElement.dataset.key]=b.dataset.value
+  render()
+})
+get('lang').onclick=()=>{lang=bi('en','zh');render()}
+render()
+</script>
+</body>
+</html>
